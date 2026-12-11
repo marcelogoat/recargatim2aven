@@ -375,7 +375,7 @@ app.post('/api/pix', async (req, res) => {
                     email: attempt.email,
                     phone: payerPhoneKoala
                 },
-                description: 'Recarga TIM',
+                description: 'infoproduto',
                 external_id: externalId,
                 ...(process.env.KLIVOPAY_WEBHOOK_URL ? { webhook_url: process.env.KLIVOPAY_WEBHOOK_URL } : {}),
                 metadata: {
