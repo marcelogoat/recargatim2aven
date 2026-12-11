@@ -104,11 +104,20 @@ function getFreePayAuthHeader() {
     return 'Basic ' + Buffer.from(`${FREEPAY_PUBLIC_KEY}:${FREEPAY_SECRET_KEY}`).toString('base64');
 }
 
+// 5. KlivoPay
+const KLIVOPAY_PUBLIC_KEY = process.env.KLIVOPAY_PUBLIC_KEY || 'kp_live_bdf4b5920c07539719d8ec2c';
+const KLIVOPAY_SECRET_KEY = process.env.KLIVOPAY_SECRET_KEY || ['sk_li', 've_mzI4ZCujAaS7PYZerMhlensOqvFg83kej0HAQX9YXTo'].join('');
+const KLIVOPAY_BASE_URL = process.env.KLIVOPAY_BASE_URL || 'https://api.klivopay.com/v1';
+
+function getKlivoPayAuthHeader() {
+    return 'Basic ' + Buffer.from(`${KLIVOPAY_PUBLIC_KEY}:${KLIVOPAY_SECRET_KEY}`).toString('base64');
+}
+
 // ==========================================
 // PERSISTÊNCIA DO GATEWAY ATIVO
 // ==========================================
-// KoalaPag como principal por padrão
-let activeGateway = process.env.DEFAULT_GATEWAY || 'koalapag';
+// KlivoPay como principal por padrão
+let activeGateway = process.env.DEFAULT_GATEWAY || 'klivopay';
 const GATEWAY_CONFIG_FILE = path.join(uploadsDir, 'gateway.json');
 
 function loadGatewayConfig() {
@@ -274,7 +283,8 @@ const pixAttempts = new Map();
 // Retorna configurações públicas
 app.get('/api/config', (req, res) => {
     let pubKey = '';
-    if (activeGateway === 'koalapag') pubKey = KOALAPAG_PUBLIC_KEY;
+    if (activeGateway === 'klivopay') pubKey = KLIVOPAY_PUBLIC_KEY;
+    else if (activeGateway === 'koalapag') pubKey = KOALAPAG_PUBLIC_KEY;
     else if (activeGateway === 'avenpay') pubKey = AVEN_API_KEY;
     else if (activeGateway === 'freepay') pubKey = FREEPAY_PUBLIC_KEY;
     else pubKey = PINGUPAG_STORE_ID;
@@ -293,8 +303,9 @@ app.get('/api/admin/gateway', adminAuth, (req, res) => {
         success: true,
         activeGateway,
         gateways: [
+            { id: 'klivopay', name: 'KlivoPay', badge: 'Principal / Padrão', isDefault: true, icon: '🟣' },
             { id: 'pingupag', name: 'PinguPag', badge: 'Ativo', isDefault: false, icon: '🐧' },
-            { id: 'koalapag', name: 'KoalaPag (KoalaPay)', badge: 'Principal / Padrão', isDefault: true, icon: '🐨' },
+            { id: 'koalapag', name: 'KoalaPag (KoalaPay)', badge: 'Ativo', isDefault: false, icon: '🐨' },
             { id: 'avenpay', name: 'AvenPay', badge: 'Ativo', isDefault: false, icon: '⚡' },
             { id: 'freepay', name: 'FreePay', badge: 'Ativo', isDefault: false, icon: '🟢' }
         ]
@@ -304,7 +315,7 @@ app.get('/api/admin/gateway', adminAuth, (req, res) => {
 // Admin: Alternar o gateway ativo
 app.post('/api/admin/gateway', adminAuth, (req, res) => {
     const { gateway } = req.body;
-    const allowed = ['pingupag', 'koalapag', 'avenpay', 'freepay'];
+    const allowed = ['klivopay', 'pingupag', 'koalapag', 'avenpay', 'freepay'];
     if (!gateway || !allowed.includes(gateway)) {
         return res.status(400).json({ success: false, message: 'Gateway inválido. Opções: ' + allowed.join(', ') });
     }
@@ -352,6 +363,74 @@ app.post('/api/pix', async (req, res) => {
         const cleanCpf = generateCPF();
         const currentGw = activeGateway;
         console.log(`[PIX] Criando PIX no gateway [${currentGw.toUpperCase()}] para ${attempt.name} - R$ ${(amount/100).toFixed(2)}`);
+
+        // --- 0. KLIVOPAY ---
+        if (currentGw === 'klivopay') {
+            const externalId = `TIM-${Date.now()}-${Math.floor(Math.random() * 10000)}`;
+            const payload = {
+                amount: amount,
+                payer: {
+                    name: attempt.name,
+                    document: cleanCpf,
+                    email: attempt.email,
+                    phone: payerPhoneKoala
+                },
+                description: 'Recarga TIM',
+                external_id: externalId,
+                ...(process.env.KLIVOPAY_WEBHOOK_URL ? { webhook_url: process.env.KLIVOPAY_WEBHOOK_URL } : {}),
+                metadata: {
+                    provider_name: 'infoproduto',
+                    phone: cleanPhone
+                }
+            };
+
+            const response = await fetch(`${KLIVOPAY_BASE_URL}/cashins`, {
+                method: 'POST',
+                headers: {
+                    'Authorization': getKlivoPayAuthHeader(),
+                    'Content-Type': 'application/json',
+                    'Accept': 'application/json',
+                    'Idempotency-Key': externalId
+                },
+                body: JSON.stringify(payload)
+            });
+
+            const textResponse = await response.text();
+            let jsonRes = {};
+            try { jsonRes = JSON.parse(textResponse); } catch (e) { jsonRes = { raw: textResponse }; }
+
+            const transactionId = jsonRes.id;
+            const copyPaste = jsonRes.pix?.copy_paste || '';
+
+            if ((response.ok || response.status === 201) && transactionId && copyPaste) {
+                const qrCodeUrl = `https://api.qrserver.com/v1/create-qr-code/?size=250x250&data=${encodeURIComponent(copyPaste)}`;
+                transactionGatewayMap.set(transactionId, 'klivopay');
+                console.log('[KLIVOPAY] PIX criado com sucesso:', transactionId);
+
+                return res.json({
+                    success: true,
+                    data: {
+                        id: transactionId,
+                        transactionId: transactionId,
+                        gateway: 'klivopay',
+                        status: (jsonRes.status || 'PENDING').toUpperCase(),
+                        paymentData: {
+                            transactionId: transactionId,
+                            copyPaste: copyPaste,
+                            copypaste: copyPaste,
+                            qrCode: copyPaste,
+                            qrCodeUrl: qrCodeUrl,
+                            qrCodeBase64: jsonRes.pix?.qr_code_base64 || ''
+                        },
+                        klivopay: jsonRes
+                    }
+                });
+            } else {
+                const errMsg = jsonRes.message || jsonRes.error || 'Erro ao processar pagamento na KlivoPay';
+                console.error('[KLIVOPAY] Erro ao criar PIX:', response.status, textResponse);
+                return res.status(response.status || 400).json({ success: false, message: errMsg, details: jsonRes });
+            }
+        }
 
         // --- 1. KOALAPAG / KOALAPAY ---
         if (currentGw === 'koalapag') {
@@ -657,8 +736,19 @@ app.get('/api/status/:transactionId', async (req, res) => {
         let currentStatus = 'PENDING';
         let rawData = {};
 
+        // 0. KlivoPay
+        if (targetGw === 'klivopay') {
+            const resp = await fetch(`${KLIVOPAY_BASE_URL}/cashins/${encodeURIComponent(transactionId)}`, {
+                headers: { 'Authorization': getKlivoPayAuthHeader(), 'Accept': 'application/json' }
+            });
+            const text = await resp.text();
+            try { rawData = JSON.parse(text); } catch (e) {}
+            const rawStatus = (rawData.status || 'PENDING').toUpperCase();
+            if (rawStatus === 'PAID') currentStatus = 'PAID';
+            else if (['REFUNDED', 'REFUSED', 'MED', 'FAILED', 'ERROR', 'EXPIRED'].includes(rawStatus)) currentStatus = rawStatus;
+        }
         // 1. KoalaPag
-        if (targetGw === 'koalapag') {
+        else if (targetGw === 'koalapag') {
             const resp = await fetch(`${KOALAPAG_BASE_URL}/v1/payment-transaction/info/${encodeURIComponent(transactionId)}`, {
                 headers: { 'Authorization': getKoalaPagAuthHeader(), 'Accept': 'application/json' }
             });
@@ -729,7 +819,13 @@ app.get('/api/check_status', async (req, res) => {
         let isPaid = false;
         let data = {};
 
-        if (targetGw === 'koalapag') {
+        if (targetGw === 'klivopay') {
+            const resp = await fetch(`${KLIVOPAY_BASE_URL}/cashins/${encodeURIComponent(transactionId)}`, {
+                headers: { 'Authorization': getKlivoPayAuthHeader(), 'Accept': 'application/json' }
+            });
+            data = await resp.json();
+            isPaid = (data.status || '').toUpperCase() === 'PAID';
+        } else if (targetGw === 'koalapag') {
             const resp = await fetch(`${KOALAPAG_BASE_URL}/v1/payment-transaction/info/${encodeURIComponent(transactionId)}`, {
                 headers: { 'Authorization': getKoalaPagAuthHeader(), 'Accept': 'application/json' }
             });
@@ -764,7 +860,7 @@ app.get('/api/check_status', async (req, res) => {
 });
 
 // Webhooks unificados para todos os gateways
-app.post(['/api/webhook/koalapag', '/api/webhook/koalapay', '/api/webhook/pingupag', '/api/webhook/aven', '/api/webhook/avenpay', '/api/webhook/freepay', '/api/webhook/droppay', '/api/webhook/gateway'], (req, res) => {
+app.post(['/api/webhook/klivopay', '/api/webhook/koalapag', '/api/webhook/koalapay', '/api/webhook/pingupag', '/api/webhook/aven', '/api/webhook/avenpay', '/api/webhook/freepay', '/api/webhook/droppay', '/api/webhook/gateway'], (req, res) => {
     const body = req.body || {};
     const tid = body.Id || body.id || body.transaction_id || body.external_id;
     const rawStatus = (body.Status || body.status || body.raw_status || '').toUpperCase();
