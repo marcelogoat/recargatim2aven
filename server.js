@@ -116,8 +116,8 @@ function getKlivoPayAuthHeader() {
 // ==========================================
 // PERSISTÊNCIA DO GATEWAY ATIVO
 // ==========================================
-// KlivoPay como principal por padrão
-let activeGateway = process.env.DEFAULT_GATEWAY || 'klivopay';
+// AvenPay como principal por padrão
+let activeGateway = process.env.DEFAULT_GATEWAY || 'avenpay';
 const GATEWAY_CONFIG_FILE = path.join(uploadsDir, 'gateway.json');
 
 function loadGatewayConfig() {
@@ -303,10 +303,10 @@ app.get('/api/admin/gateway', adminAuth, (req, res) => {
         success: true,
         activeGateway,
         gateways: [
-            { id: 'klivopay', name: 'KlivoPay', badge: 'Principal / Padrão', isDefault: true, icon: '🟣' },
+            { id: 'klivopay', name: 'KlivoPay', badge: 'Ativo', isDefault: false, icon: '🟣' },
             { id: 'pingupag', name: 'PinguPag', badge: 'Ativo', isDefault: false, icon: '🐧' },
             { id: 'koalapag', name: 'KoalaPag (KoalaPay)', badge: 'Ativo', isDefault: false, icon: '🐨' },
-            { id: 'avenpay', name: 'AvenPay', badge: 'Ativo', isDefault: false, icon: '⚡' },
+            { id: 'avenpay', name: 'AvenPay', badge: 'Principal / Padrão', isDefault: true, icon: '⚡' },
             { id: 'freepay', name: 'FreePay', badge: 'Ativo', isDefault: false, icon: '🟢' }
         ]
     });
