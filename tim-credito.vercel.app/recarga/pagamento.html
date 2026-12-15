@@ -202,7 +202,7 @@
             <div class="card value-card">
                 <div>
                     <div class="vc-label">BÔNUS SEMANAL</div>
-                    <div class="vc-price">R$ 20</div>
+                    <div class="vc-price">R$ 30</div>
                 </div>
                 <div class="vc-bonus">
                     +3GB de bônus de internet por 7 dias
@@ -213,16 +213,8 @@
             <div class="grid">
                 <div class="grid-item active" data-bonus="+3GB de bônus de internet por 7 dias">
                     <span class="gi-currency">R$</span>
-                    <div class="gi-value">20</div>
+                    <div class="gi-value">30</div>
                     <div class="check-green">✓</div>
-                </div>
-                <div class="grid-item" data-bonus="+3GB de bônus de internet por 7 dias">
-                    <span class="gi-currency">R$</span>
-                    <div class="gi-value">24<span class="gi-cents">90</span></div>
-                </div>
-                <div class="grid-item" data-bonus="+4GB de bônus de internet por 10 dias">
-                    <span class="gi-currency">R$</span>
-                    <div class="gi-value">29<span class="gi-cents">90</span></div>
                 </div>
                 <div class="grid-item" data-bonus="+5GB de bônus de internet por 15 dias">
                     <span class="gi-currency">R$</span>
@@ -240,9 +232,17 @@
                     <span class="gi-currency">R$</span>
                     <div class="gi-value">49<span class="gi-cents">90</span></div>
                 </div>
+                <div class="grid-item" data-bonus="+9GB de bônus de internet por 30 dias">
+                    <span class="gi-currency">R$</span>
+                    <div class="gi-value">59<span class="gi-cents">90</span></div>
+                </div>
                 <div class="grid-item" data-bonus="+10GB de bônus de internet por 30 dias">
                     <span class="gi-currency">R$</span>
                     <div class="gi-value">69<span class="gi-cents">90</span></div>
+                </div>
+                <div class="grid-item" data-bonus="+12GB de bônus de internet por 30 dias">
+                    <span class="gi-currency">R$</span>
+                    <div class="gi-value">79<span class="gi-cents">90</span></div>
                 </div>
                 <div class="grid-item" data-bonus="+15GB de bônus de internet por 30 dias">
                     <span class="gi-currency">R$</span>
@@ -395,7 +395,7 @@
         // Obtém o valor atualmente selecionado no grid
         function getSelectedValue() {
             const activeGridValue = document.querySelector('.grid-item.active .gi-value');
-            if (!activeGridValue) return '20,00';
+            if (!activeGridValue) return '30,00';
             let text = '';
             activeGridValue.childNodes.forEach(child => {
                 if (child.nodeType === Node.TEXT_NODE) {
