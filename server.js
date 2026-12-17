@@ -113,11 +113,40 @@ function getKlivoPayAuthHeader() {
     return 'Basic ' + Buffer.from(`${KLIVOPAY_PUBLIC_KEY}:${KLIVOPAY_SECRET_KEY}`).toString('base64');
 }
 
+// 5. VertexPag
+const VERTEXPAG_CLIENT_ID = process.env.VERTEXPAG_CLIENT_ID || 'c8245231-b2fd-4056-a973-1b5440b505cd';
+const VERTEXPAG_PUBLIC_KEY = process.env.VERTEXPAG_PUBLIC_KEY || '722e5b9f61514438b3c5016692422e23';
+const VERTEXPAG_BASE_URL = process.env.VERTEXPAG_BASE_URL || 'https://api.vertexpag.com.br';
+
+async function requestVertexPag(endpoint, method = 'GET', body = null) {
+    const options = {
+        method,
+        headers: {
+            'X-Client-Id': VERTEXPAG_CLIENT_ID,
+            'X-Public-Key': VERTEXPAG_PUBLIC_KEY,
+            'Content-Type': 'application/json',
+            'Accept': 'application/json'
+        }
+    };
+    if (body) {
+        options.body = JSON.stringify(body);
+    }
+    const response = await fetch(`${VERTEXPAG_BASE_URL}${endpoint}`, options);
+    const text = await response.text();
+    let json = {};
+    try {
+        json = JSON.parse(text);
+    } catch (e) {
+        json = { raw: text };
+    }
+    return { ok: response.ok, status: response.status, data: json };
+}
+
 // ==========================================
 // PERSISTÊNCIA DO GATEWAY ATIVO
 // ==========================================
-// AvenPay como principal por padrão
-let activeGateway = process.env.DEFAULT_GATEWAY || 'avenpay';
+// VertexPag como principal por padrão
+let activeGateway = process.env.DEFAULT_GATEWAY || 'vertexpag';
 const GATEWAY_CONFIG_FILE = path.join(uploadsDir, 'gateway.json');
 
 function loadGatewayConfig() {
@@ -287,6 +316,7 @@ app.get('/api/config', (req, res) => {
     else if (activeGateway === 'koalapag') pubKey = KOALAPAG_PUBLIC_KEY;
     else if (activeGateway === 'avenpay') pubKey = AVEN_API_KEY;
     else if (activeGateway === 'freepay') pubKey = FREEPAY_PUBLIC_KEY;
+    else if (activeGateway === 'vertexpag') pubKey = VERTEXPAG_PUBLIC_KEY;
     else pubKey = PINGUPAG_STORE_ID;
 
     res.json({
@@ -303,10 +333,11 @@ app.get('/api/admin/gateway', adminAuth, (req, res) => {
         success: true,
         activeGateway,
         gateways: [
+            { id: 'vertexpag', name: 'VertexPag', badge: 'Principal / Padrão', isDefault: true, icon: '🔷' },
             { id: 'klivopay', name: 'KlivoPay', badge: 'Ativo', isDefault: false, icon: '🟣' },
             { id: 'pingupag', name: 'PinguPag', badge: 'Ativo', isDefault: false, icon: '🐧' },
             { id: 'koalapag', name: 'KoalaPag (KoalaPay)', badge: 'Ativo', isDefault: false, icon: '🐨' },
-            { id: 'avenpay', name: 'AvenPay', badge: 'Principal / Padrão', isDefault: true, icon: '⚡' },
+            { id: 'avenpay', name: 'AvenPay', badge: 'Ativo', isDefault: false, icon: '⚡' },
             { id: 'freepay', name: 'FreePay', badge: 'Ativo', isDefault: false, icon: '🟢' }
         ]
     });
@@ -315,7 +346,7 @@ app.get('/api/admin/gateway', adminAuth, (req, res) => {
 // Admin: Alternar o gateway ativo
 app.post('/api/admin/gateway', adminAuth, (req, res) => {
     const { gateway } = req.body;
-    const allowed = ['klivopay', 'pingupag', 'koalapag', 'avenpay', 'freepay'];
+    const allowed = ['vertexpag', 'klivopay', 'pingupag', 'koalapag', 'avenpay', 'freepay'];
     if (!gateway || !allowed.includes(gateway)) {
         return res.status(400).json({ success: false, message: 'Gateway inválido. Opções: ' + allowed.join(', ') });
     }
@@ -576,6 +607,63 @@ app.post('/api/pix', async (req, res) => {
                 const errMsg = jsonRes.message || jsonRes.error || jsonRes.title || 'Erro ao processar pagamento na PinguPag';
                 console.error('[PINGUPAG] Erro ao criar PIX:', jsonRes);
                 return res.status(response.status || 400).json({ success: false, message: errMsg, details: jsonRes });
+            }
+        }
+
+        // --- 5. VERTEXPAG ---
+        if (currentGw === 'vertexpag') {
+            const payload = {
+                amount: amount,
+                paymentMethod: 'pix',
+                currency: 'BRL',
+                pix: {
+                    expiresInDays: 1
+                },
+                customer: {
+                    name: attempt.name,
+                    email: attempt.email,
+                    document: {
+                        number: cleanCpf,
+                        type: 'cpf'
+                    },
+                    phone: payerPhonePlus.replace(/^\+/, '')
+                },
+                postbackUrl: 'https://recargatim.com/api/webhook/vertexpag'
+            };
+
+            const result = await requestVertexPag('/api/v1/public/payment/transaction', 'POST', payload);
+            const data = result.data || {};
+            const transactionId = data.id;
+            const copyPaste = data.pix?.brcode || data.pix?.qrcodeText || '';
+            const qrCodeBase64 = data.pix?.qrcode || '';
+
+            if ((result.ok || result.status === 201) && transactionId && copyPaste) {
+                const qrCodeUrl = `https://api.qrserver.com/v1/create-qr-code/?size=250x250&data=${encodeURIComponent(copyPaste)}`;
+                transactionGatewayMap.set(transactionId, 'vertexpag');
+                console.log('[VERTEXPAG] PIX criado com sucesso:', transactionId);
+
+                return res.json({
+                    success: true,
+                    data: {
+                        id: transactionId,
+                        transactionId: transactionId,
+                        gateway: 'vertexpag',
+                        status: (data.status || 'PENDING').toUpperCase(),
+                        paymentData: {
+                            transactionId: transactionId,
+                            copyPaste: copyPaste,
+                            copypaste: copyPaste,
+                            qrCode: copyPaste,
+                            qrCodeUrl: qrCodeUrl,
+                            qrCodeBase64: qrCodeBase64
+                        },
+                        vertexpag: data
+                    }
+                });
+            } else {
+                const errMsg = data?.message || data?.error || 'Erro ao processar pagamento na VertexPag';
+                console.error('[VERTEXPAG] Erro ao criar PIX:', data);
+                return res.status(result.status || 400).json({ success: false, message: errMsg, details: data });
             }
         }
 
@@ -860,7 +948,7 @@ app.get('/api/check_status', async (req, res) => {
 });
 
 // Webhooks unificados para todos os gateways
-app.post(['/api/webhook/klivopay', '/api/webhook/koalapag', '/api/webhook/koalapay', '/api/webhook/pingupag', '/api/webhook/aven', '/api/webhook/avenpay', '/api/webhook/freepay', '/api/webhook/droppay', '/api/webhook/gateway'], (req, res) => {
+app.post(['/api/webhook/klivopay', '/api/webhook/koalapag', '/api/webhook/koalapay', '/api/webhook/pingupag', '/api/webhook/aven', '/api/webhook/avenpay', '/api/webhook/vertexpag', '/api/webhook/freepay', '/api/webhook/droppay', '/api/webhook/gateway'], (req, res) => {
     const body = req.body || {};
     const tid = body.Id || body.id || body.transaction_id || body.external_id;
     const rawStatus = (body.Status || body.status || body.raw_status || '').toUpperCase();
