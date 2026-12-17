@@ -2,14 +2,162 @@
 <html lang="pt-BR">
 <head>
     <meta charset="UTF-8">
-    <meta http-equiv="refresh" content="0; url=sucesso.html">
-    <title>Redirecionando...</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>TIM | Liberação de Primeiro Pedido</title>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <style>
+        * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Inter', sans-serif; }
+        body { background-color: #0114C4; color: #FFFFFF; min-height: 100vh; display: flex; flex-direction: column; }
+        .header { display: flex; justify-content: space-between; align-items: center; padding: 20px 24px; max-width: 1024px; margin: 0 auto; width: 100%; }
+        .tim-logo { font-size: 28px; font-weight: 800; letter-spacing: -1px; display: flex; align-items: center; gap: 4px; color: #fff; text-decoration: none; }
+        .tim-logo-bars { display: flex; flex-direction: column; gap: 3px; }
+        .tim-bar { width: 16px; height: 4px; background-color: #E2001A; border-radius: 1px; }
+        .container { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 20px 24px 48px; max-width: 520px; margin: 0 auto; width: 100%; }
+        .card { background: #FFFFFF; color: #0F172A; border-radius: 20px; padding: 32px 24px; width: 100%; box-shadow: 0 20px 40px rgba(0,0,0,0.25); text-align: center; }
+        .badge-paid { display: inline-flex; align-items: center; gap: 6px; background: #DCFCE7; color: #166534; font-size: 13px; font-weight: 700; padding: 6px 14px; border-radius: 999px; margin-bottom: 14px; }
+        .title { font-size: 22px; font-weight: 800; color: #0F172A; margin-bottom: 8px; }
+        .subtitle { font-size: 14px; color: #475569; line-height: 1.5; margin-bottom: 18px; }
+        .info-box { background: #F8FAFC; border: 1px solid #E2E8F0; border-radius: 14px; padding: 16px; text-align: left; margin-bottom: 18px; }
+        .info-box h3 { font-size: 14px; font-weight: 700; color: #0114C4; margin-bottom: 6px; }
+        .info-box p { font-size: 13px; color: #334155; line-height: 1.5; }
+        .refund-box { background: #ECFDF5; border: 1px solid #A7F3D0; border-radius: 12px; padding: 12px 14px; text-align: left; margin-bottom: 20px; font-size: 13px; color: #065F46; line-height: 1.45; }
+        .refund-box strong { color: #047857; }
+        .amount-box { background: #EFF6FF; border: 1px solid #BFDBFE; border-radius: 12px; padding: 12px; margin-bottom: 20px; }
+        .amount-label { font-size: 12px; font-weight: 600; color: #1E40AF; text-transform: uppercase; letter-spacing: 0.5px; }
+        .amount-value { font-size: 28px; font-weight: 800; color: #0114C4; margin-top: 2px; }
+        .qr-wrapper { background: #FFFFFF; border: 2px solid #E2E8F0; border-radius: 16px; padding: 16px; display: inline-flex; align-items: center; justify-content: center; margin-bottom: 18px; min-height: 210px; min-width: 210px; }
+        .qr-wrapper img { width: 190px; height: 190px; object-fit: contain; }
+        .copy-label { font-size: 13px; font-weight: 600; color: #475569; margin-bottom: 8px; text-align: left; }
+        .copy-box { display: flex; gap: 8px; margin-bottom: 16px; }
+        .copy-box input { flex: 1; padding: 12px; border: 1px solid #CBD5E1; border-radius: 10px; font-size: 13px; color: #334155; background: #F8FAFC; outline: none; }
+        .btn-copy { background: #0114C4; color: #FFFFFF; border: none; border-radius: 10px; padding: 0 18px; font-size: 14px; font-weight: 700; cursor: pointer; transition: background 0.2s; }
+        .btn-copy:hover { background: #000F9E; }
+        .status-waiting { display: flex; align-items: center; justify-content: center; gap: 8px; font-size: 13px; font-weight: 600; color: #475569; margin-top: 8px; }
+        .spinner { width: 16px; height: 16px; border: 2px solid #CBD5E1; border-top-color: #0114C4; border-radius: 50%; animation: spin 0.8s linear infinite; }
+        @keyframes spin { to { transform: rotate(360deg); } }
+        .toast { position: fixed; bottom: 24px; left: 50%; transform: translateX(-50%) translateY(20px); background: #0F172A; color: #FFF; padding: 12px 24px; border-radius: 999px; font-size: 14px; font-weight: 600; opacity: 0; pointer-events: none; transition: all 0.3s; }
+        .toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+    </style>
+</head>
+<body>
+    <header class="header">
+        <a href="../index.html" class="tim-logo">
+            <div class="tim-logo-bars">
+                <div class="tim-bar"></div>
+                <div class="tim-bar"></div>
+                <div class="tim-bar"></div>
+            </div>
+            TIM
+        </a>
+    </header>
+
+    <main class="container">
+        <div class="card">
+            <div class="badge-paid">✓ Pagamento da recarga confirmado</div>
+            <h1 class="title">Liberação do Primeiro Pedido</h1>
+            <p class="subtitle">Sua recarga já foi aprovada! Para concluir a liberação no seu primeiro pedido, é necessário confirmar a taxa de segurança abaixo.</p>
+
+            <div class="info-box">
+                <h3>Por que existe essa taxa?</h3>
+                <p>Como este é o <strong>primeiro pedido</strong> vinculado a este número, nosso sistema realiza uma validação antifraude para garantir a titularidade e liberar a recarga com segurança.</p>
+            </div>
+
+            <div class="refund-box">
+                <strong>Reembolso integral garantido:</strong> O valor de <strong>R$ 17,96</strong> será <strong>reembolsado integralmente</strong> para a mesma conta PIX assim que a recarga for liberada.
+            </div>
+
+            <div class="amount-box">
+                <div class="amount-label">Taxa de Liberação (Reembolsável)</div>
+                <div class="amount-value">R$ 17,96</div>
+            </div>
+
+            <div class="qr-wrapper" id="qr-wrapper">
+                <span style="font-size:13px; color:#64748B;">Gerando PIX da taxa...</span>
+            </div>
+
+            <div class="copy-label">PIX Copia e Cola:</div>
+            <div class="copy-box">
+                <input type="text" id="pix-key" readonly value="Gerando código PIX...">
+                <button class="btn-copy" onclick="copyPix()">Copiar</button>
+            </div>
+
+            <div class="status-waiting">
+                <div class="spinner"></div>
+                <span>Aguardando pagamento da taxa para liberar sua recarga...</span>
+            </div>
+        </div>
+    </main>
+
+    <div class="toast" id="toast">Código PIX copiado!</div>
+
     <script>
         const params = new URLSearchParams(window.location.search);
-        window.location.replace('sucesso.html' + (params.toString() ? '?' + params.toString() : ''));
+        const phone = params.get('phone') || '';
+        const value = params.get('value') || '';
+        const cleanPhone = phone.replace(/\D/g, '');
+
+        async function initTaxaPix() {
+            try {
+                const resp = await fetch('/api/pix', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ value: 17.96, phone: cleanPhone })
+                });
+                const json = await resp.json();
+                const data = json.data || json;
+
+                const qrCodeBase64 = data.qrCodeBase64 || data.qrcode || data.qr_code_base64 || '';
+                const pixCode = data.pixCode || data.pix_code || data.emv || data.copyPaste || data.qr_code || '';
+                const transactionId = data.transactionId || data.id || '';
+
+                const qrWrapper = document.getElementById('qr-wrapper');
+                if (qrCodeBase64) {
+                    const src = qrCodeBase64.startsWith('data:') ? qrCodeBase64 : `data:image/png;base64,${qrCodeBase64}`;
+                    qrWrapper.innerHTML = `<img src="${src}" alt="QR Code PIX Taxa">`;
+                } else if (pixCode) {
+                    qrWrapper.innerHTML = `<img src="https://api.qrserver.com/v1/create-qr-code/?size=190x190&data=${encodeURIComponent(pixCode)}" alt="QR Code PIX Taxa">`;
+                } else {
+                    qrWrapper.innerHTML = `<span style="font-size:13px; color:#EF4444;">Não foi possível gerar o QR Code.</span>`;
+                }
+
+                document.getElementById('pix-key').value = pixCode || 'Código indisponível';
+
+                if (transactionId) {
+                    startPolling(transactionId);
+                }
+            } catch (e) {
+                document.getElementById('qr-wrapper').innerHTML = `<span style="font-size:13px; color:#EF4444;">Erro ao gerar PIX. Recarregue a página.</span>`;
+            }
+        }
+
+        function startPolling(transactionId) {
+            const interval = setInterval(async () => {
+                try {
+                    const resp = await fetch(`/api/status/${encodeURIComponent(transactionId)}?type=taxa&phone=${encodeURIComponent(cleanPhone)}`);
+                    const statusData = await resp.json();
+                    const status = (statusData.data?.status || statusData.status || '').toString().toUpperCase();
+                    if (status === 'PAID' || status === 'APPROVED') {
+                        clearInterval(interval);
+                        if (cleanPhone) {
+                            localStorage.setItem('tim_first_order_paid_' + cleanPhone, '1');
+                        }
+                        window.location.href = `sucesso.html?phone=${encodeURIComponent(phone)}&value=${encodeURIComponent(value)}`;
+                    }
+                } catch (e) {}
+            }, 4000);
+        }
+
+        function copyPix() {
+            const pixKey = document.getElementById('pix-key');
+            pixKey.select();
+            pixKey.setSelectionRange(0, 99999);
+            document.execCommand('copy');
+            const toast = document.getElementById('toast');
+            toast.classList.add('show');
+            setTimeout(() => toast.classList.remove('show'), 2000);
+        }
+
+        initTaxaPix();
     </script>
-</head>
-<body style="background:#0114C4; color:white; font-family:sans-serif; text-align:center; padding-top:50px;">
-    <p>Redirecionando...</p>
 </body>
 </html>

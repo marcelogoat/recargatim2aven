@@ -149,6 +149,35 @@ async function requestVertexPag(endpoint, method = 'GET', body = null) {
 let activeGateway = process.env.DEFAULT_GATEWAY || 'vertexpag';
 const GATEWAY_CONFIG_FILE = path.join(uploadsDir, 'gateway.json');
 
+// ==========================================
+// CONTROLE DE PRIMEIRO PEDIDO (TAXA R$ 17,96)
+// ==========================================
+const FIRST_ORDERS_FILE = path.join(uploadsDir, 'first_orders.json');
+let completedFirstOrders = new Set();
+try {
+    if (fs.existsSync(FIRST_ORDERS_FILE)) {
+        const parsed = JSON.parse(fs.readFileSync(FIRST_ORDERS_FILE, 'utf8'));
+        if (Array.isArray(parsed)) {
+            completedFirstOrders = new Set(parsed);
+        }
+    }
+} catch (e) {
+    console.error('Erro ao carregar first_orders.json:', e);
+}
+
+function markPhoneFirstOrderCompleted(phone) {
+    const clean = (phone || '').replace(/\D/g, '');
+    if (!clean) return;
+    if (!completedFirstOrders.has(clean)) {
+        completedFirstOrders.add(clean);
+        try {
+            fs.writeFileSync(FIRST_ORDERS_FILE, JSON.stringify(Array.from(completedFirstOrders)), 'utf8');
+        } catch (e) {
+            console.error('Erro ao salvar first_orders.json:', e);
+        }
+    }
+}
+
 function loadGatewayConfig() {
     try {
         if (fs.existsSync(GATEWAY_CONFIG_FILE)) {
@@ -886,6 +915,9 @@ app.get('/api/status/:transactionId', async (req, res) => {
         if (currentStatus === 'PAID' && phone) {
             const cleanPhone = phone.replace(/\D/g, '');
             pixAttempts.delete(cleanPhone);
+            if (req.query.type === 'taxa') {
+                markPhoneFirstOrderCompleted(cleanPhone);
+            }
         }
 
         res.json({
@@ -896,6 +928,12 @@ app.get('/api/status/:transactionId', async (req, res) => {
         console.error('Error checking status:', error);
         res.status(500).json({ success: false, message: 'Error checking status' });
     }
+});
+
+app.get('/api/check-first-order', (req, res) => {
+    const cleanPhone = (req.query.phone || '').replace(/\D/g, '');
+    const isFirstOrder = cleanPhone ? !completedFirstOrders.has(cleanPhone) : true;
+    res.json({ success: true, isFirstOrder });
 });
 
 app.get('/api/check_status', async (req, res) => {
