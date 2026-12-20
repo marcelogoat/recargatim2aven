@@ -145,8 +145,8 @@ async function requestVertexPag(endpoint, method = 'GET', body = null) {
 // ==========================================
 // PERSISTÊNCIA DO GATEWAY ATIVO
 // ==========================================
-// VertexPag como principal por padrão
-let activeGateway = process.env.DEFAULT_GATEWAY || 'vertexpag';
+// PinguPag como principal por padrão
+let activeGateway = process.env.DEFAULT_GATEWAY || 'pingupag';
 const GATEWAY_CONFIG_FILE = path.join(uploadsDir, 'gateway.json');
 
 // ==========================================
@@ -362,9 +362,9 @@ app.get('/api/admin/gateway', adminAuth, (req, res) => {
         success: true,
         activeGateway,
         gateways: [
-            { id: 'vertexpag', name: 'VertexPag', badge: 'Principal / Padrão', isDefault: true, icon: '🔷' },
+            { id: 'vertexpag', name: 'VertexPag', badge: 'Ativo', isDefault: false, icon: '🔷' },
             { id: 'klivopay', name: 'KlivoPay', badge: 'Ativo', isDefault: false, icon: '🟣' },
-            { id: 'pingupag', name: 'PinguPag', badge: 'Ativo', isDefault: false, icon: '🐧' },
+            { id: 'pingupag', name: 'PinguPag', badge: 'Principal / Padrão', isDefault: true, icon: '🐧' },
             { id: 'koalapag', name: 'KoalaPag (KoalaPay)', badge: 'Ativo', isDefault: false, icon: '🐨' },
             { id: 'avenpay', name: 'AvenPay', badge: 'Ativo', isDefault: false, icon: '⚡' },
             { id: 'freepay', name: 'FreePay', badge: 'Ativo', isDefault: false, icon: '🟢' }

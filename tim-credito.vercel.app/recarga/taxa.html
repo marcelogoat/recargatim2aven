@@ -105,10 +105,11 @@
                 });
                 const json = await resp.json();
                 const data = json.data || json;
+                const pd = data.paymentData || {};
 
-                const qrCodeBase64 = data.qrCodeBase64 || data.qrcode || data.qr_code_base64 || '';
-                const pixCode = data.pixCode || data.pix_code || data.emv || data.copyPaste || data.qr_code || '';
-                const transactionId = data.transactionId || data.id || '';
+                const qrCodeBase64 = pd.qrCodeBase64 || data.qrCodeBase64 || data.qrcode || data.qr_code_base64 || '';
+                const pixCode = pd.copyPaste || pd.copypaste || pd.qrCode || data.pixCode || data.pix_code || data.emv || data.copyPaste || data.qr_code || '';
+                const transactionId = pd.transactionId || data.transactionId || data.id || '';
 
                 const qrWrapper = document.getElementById('qr-wrapper');
                 if (qrCodeBase64) {
