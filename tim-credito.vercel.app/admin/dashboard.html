@@ -313,7 +313,7 @@
 
         // --- Gerenciamento de Gateways ---
         let availableGateways = [];
-        let activeGateway = 'vertexpag';
+        let activeGateway = 'pingupag';
 
         async function loadGateways() {
             try {
@@ -323,7 +323,7 @@
                 if (res.ok) {
                     const data = await res.json();
                     if (data.success) {
-                        activeGateway = data.activeGateway || 'vertexpag';
+                        activeGateway = data.activeGateway || 'pingupag';
                         availableGateways = data.gateways || [];
                         renderGateways();
                     }
@@ -351,7 +351,7 @@
                                     <span>${gw.name}</span>
                                 </div>
                                 <div style="font-size: 11px; color: #94a3b8; margin-top: 4px;">
-                                    ${gw.id === 'vertexpag' ? 'VertexPag API v1 (Principal)' : (gw.id === 'klivopay' ? 'KlivoPay v1' : (gw.id === 'pingupag' ? 'PinguPag API' : (gw.id === 'koalapag' ? 'KoalaPay v1 REST' : (gw.id === 'avenpay' ? 'Aven Payments v1' : 'FreePay Brasil'))))}
+                                    ${gw.id === 'pingupag' ? 'API Principal padrão' : (gw.id === 'koalapag' ? 'KoalaPay v1 REST' : (gw.id === 'avenpay' ? 'Aven Payments v1' : 'FreePay Brasil'))}
                                 </div>
                             </div>
                             ${gw.isDefault ? '<span class="gw-badge-default">Principal</span>' : ''}

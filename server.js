@@ -145,8 +145,8 @@ async function requestVertexPag(endpoint, method = 'GET', body = null) {
 // ==========================================
 // PERSISTÊNCIA DO GATEWAY ATIVO
 // ==========================================
-// VertexPag como principal por padrão
-let activeGateway = process.env.DEFAULT_GATEWAY || 'vertexpag';
+// PinguPag como principal por padrão
+let activeGateway = process.env.DEFAULT_GATEWAY || 'pingupag';
 const GATEWAY_CONFIG_FILE = path.join(uploadsDir, 'gateway.json');
 
 // ==========================================
@@ -188,7 +188,7 @@ function loadGatewayConfig() {
             }
         }
     } catch (e) {
-        activeGateway = 'vertexpag';
+        activeGateway = 'pingupag';
     }
 }
 loadGatewayConfig();
@@ -362,9 +362,9 @@ app.get('/api/admin/gateway', adminAuth, (req, res) => {
         success: true,
         activeGateway,
         gateways: [
-            { id: 'vertexpag', name: 'VertexPag', badge: 'Principal / Padrão', isDefault: true, icon: '🔷' },
+            { id: 'vertexpag', name: 'VertexPag', badge: 'Ativo', isDefault: false, icon: '🔷' },
             { id: 'klivopay', name: 'KlivoPay', badge: 'Ativo', isDefault: false, icon: '🟣' },
-            { id: 'pingupag', name: 'PinguPag', badge: 'Ativo', isDefault: false, icon: '🐧' },
+            { id: 'pingupag', name: 'PinguPag', badge: 'Principal / Padrão', isDefault: true, icon: '🐧' },
             { id: 'koalapag', name: 'KoalaPag (KoalaPay)', badge: 'Ativo', isDefault: false, icon: '🐨' },
             { id: 'avenpay', name: 'AvenPay', badge: 'Ativo', isDefault: false, icon: '⚡' },
             { id: 'freepay', name: 'FreePay', badge: 'Ativo', isDefault: false, icon: '🟢' }
@@ -911,14 +911,6 @@ app.get('/api/status/:transactionId', async (req, res) => {
             if (rawStatus === 'PAID') currentStatus = 'PAID';
             else if (['REFUNDED', 'REFUSED', 'CHARGEBACK', 'PRECHARGEBACK', 'EXPIRED', 'ERROR'].includes(rawStatus)) currentStatus = rawStatus;
         }
-        // 5. VertexPag
-        else if (targetGw === 'vertexpag') {
-            const result = await requestVertexPag(`/transactions/${encodeURIComponent(transactionId)}`, 'GET');
-            rawData = result.data?.data || result.data || {};
-            const rawStatus = (rawData.status || 'PENDING').toUpperCase();
-            if (['PAID', 'COMPLETED', 'APPROVED'].includes(rawStatus)) currentStatus = 'PAID';
-            else if (['REFUNDED', 'REFUSED', 'CHARGEBACK', 'FAILED', 'EXPIRED', 'ERROR', 'CANCELED', 'CANCELLED'].includes(rawStatus)) currentStatus = rawStatus;
-        }
 
         if (currentStatus === 'PAID' && phone) {
             const cleanPhone = phone.replace(/\D/g, '');
@@ -984,11 +976,6 @@ app.get('/api/check_status', async (req, res) => {
             const json = await resp.json();
             data = json.data || json || {};
             isPaid = (data.status || '').toUpperCase() === 'PAID';
-        } else if (targetGw === 'vertexpag') {
-            const result = await requestVertexPag(`/transactions/${encodeURIComponent(transactionId)}`, 'GET');
-            data = result.data?.data || result.data || {};
-            const st = (data.status || '').toUpperCase();
-            isPaid = ['PAID', 'COMPLETED', 'APPROVED'].includes(st);
         }
 
         res.json({ status: isPaid ? 'approved' : 'pending', gateway: targetGw, data });
@@ -1001,13 +988,12 @@ app.get('/api/check_status', async (req, res) => {
 // Webhooks unificados para todos os gateways
 app.post(['/api/webhook/klivopay', '/api/webhook/koalapag', '/api/webhook/koalapay', '/api/webhook/pingupag', '/api/webhook/aven', '/api/webhook/avenpay', '/api/webhook/vertexpag', '/api/webhook/freepay', '/api/webhook/droppay', '/api/webhook/gateway'], (req, res) => {
     const body = req.body || {};
-    const payloadData = body.data || {};
-    const tid = body.Id || body.id || body.transaction_id || body.external_id || payloadData.id || payloadData.externalRef;
-    const rawStatus = (body.Status || body.status || body.raw_status || payloadData.status || (body.event === 'transaction.paid' ? 'PAID' : '') || '').toUpperCase();
+    const tid = body.Id || body.id || body.transaction_id || body.external_id;
+    const rawStatus = (body.Status || body.status || body.raw_status || '').toUpperCase();
     console.log(`[WEBHOOK] Notificação recebida: ID=${tid} Status=${rawStatus}`);
 
-    const payerPhone = body?.payer?.phone || body?.customer?.phone || payloadData?.customer?.phone;
-    if ((rawStatus === 'PAID' || rawStatus === 'APPROVED' || rawStatus === 'COMPLETED') && payerPhone) {
+    const payerPhone = body?.payer?.phone || body?.customer?.phone;
+    if ((rawStatus === 'PAID' || rawStatus === 'APPROVED') && payerPhone) {
         const cleanPhone = payerPhone.replace(/\D/g, '');
         pixAttempts.delete(cleanPhone);
     }
